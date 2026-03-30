@@ -6,13 +6,20 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import matplotlib
+if __name__ == "__main__":
+    import matplotlib
 
-matplotlib.use("Agg")
+    matplotlib.use("Agg")
+
 import matplotlib.pyplot as plt
 import numpy as np
 
 from behavior_features import activity_mask, compute_motion_features
+from plotting import (
+    build_example_frames_figure,
+    build_feature_series_figure,
+    rolling_mean,
+)
 
 
 def main() -> None:
@@ -45,64 +52,30 @@ def main() -> None:
     print(f"Motion magnitude samples: {feat.motion_magnitude.shape[0]} (frame pairs)")
     print(f"Diff threshold (area feature): {feat.diff_threshold}")
 
+    r = float(np.corrcoef(feat.motion_magnitude, feat.motion_area_fraction)[0, 1])
+    print(f"Pearson r(magnitude, extent): {r:.3f}")
+
     fps = info.fps
     smooth_win = max(3, int(round(0.5 * fps)) | 1)
+    rolled = rolling_mean(feat.motion_magnitude, smooth_win)
     active = activity_mask(feat.motion_magnitude, window=smooth_win, high_quantile=0.65)
 
-    fig, axes = plt.subplots(3, 1, figsize=(10, 8), sharex=True, constrained_layout=True)
+    fig1 = build_feature_series_figure(feat, rolled, active, smooth_win)
+    out1 = args.out_dir / "cephalopod_features.png"
+    fig1.savefig(out1, dpi=150)
+    plt.close(fig1)
 
-    axes[0].plot(feat.time_sec, feat.motion_magnitude, color="#2c3e50", lw=0.8, label="raw")
-    rolled = np.lib.stride_tricks.sliding_window_view(
-        np.pad(feat.motion_magnitude, (smooth_win // 2, smooth_win // 2), mode="edge"),
-        smooth_win,
-    ).mean(axis=1)
-    axes[0].plot(feat.time_sec, rolled, color="#e74c3c", lw=1.4, label=f"{smooth_win}-frame mean")
-    axes[0].set_ylabel("Mean |Δ gray| (normalized)")
-    axes[0].set_title("Frame-to-frame motion magnitude")
-    axes[0].legend(loc="upper right", frameon=True)
+    fig2, sample_times = build_example_frames_figure(args.video, feat, rolled, info)
+    out2 = args.out_dir / "cephalopod_example_frames.png"
+    fig2.savefig(out2, dpi=150)
+    plt.close(fig2)
 
-    axes[1].plot(
-        feat.time_sec,
-        feat.motion_area_fraction,
-        color="#2980b9",
-        lw=0.9,
-    )
-    axes[1].set_ylabel("Fraction of pixels")
-    axes[1].set_title(
-        f"Extent of movement (pixels with |Δ gray| > {feat.diff_threshold})"
-    )
+    print()
+    print("=== Example stills (from smoothed motion) ===")
+    for k, v in sample_times.items():
+        print(f"  {k}: t ≈ {v:.2f} s")
 
-    axes[2].fill_between(
-        feat.time_sec,
-        0,
-        1,
-        where=active,
-        color="#f39c12",
-        alpha=0.35,
-        step="mid",
-        label="high activity (vs baseline)",
-    )
-    axes[2].fill_between(
-        feat.time_sec,
-        0,
-        1,
-        where=~active,
-        color="#7f8c8d",
-        alpha=0.2,
-        step="mid",
-        label="lower activity",
-    )
-    axes[2].plot(feat.time_sec, rolled / (rolled.max() + 1e-9), color="#2c3e50", lw=1.0)
-    axes[2].set_ylim(0, 1.05)
-    axes[2].set_xlabel("Time (s)")
-    axes[2].set_ylabel("Activity (normalized)")
-    axes[2].set_title("Behavioral interpretation: shaded high vs low motion periods")
-    axes[2].legend(loc="upper right", fontsize=8, frameon=True)
-
-    out = args.out_dir / "cephalopod_features.png"
-    fig.savefig(out, dpi=150)
-    plt.close(fig)
-    print(f"\nWrote plot: {out.resolve()}")
+    print(f"\nWrote plots:\n  {out1.resolve()}\n  {out2.resolve()}")
 
 
 if __name__ == "__main__":

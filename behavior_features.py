@@ -107,3 +107,22 @@ def activity_mask(
     smooth = rolled.mean(axis=1)
     thresh = np.quantile(smooth, high_quantile)
     return smooth > thresh
+
+
+def read_frames_bgr(path: Union[str, Path], frame_indices: list[int]) -> list[np.ndarray]:
+    """Decode specific 0-based frame indices; order of returned frames matches ``frame_indices``."""
+    path = Path(path)
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        raise RuntimeError(f"Could not open video: {path}")
+    unique = sorted(set(frame_indices))
+    cache: dict[int, np.ndarray] = {}
+    for idx in unique:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            cap.release()
+            raise RuntimeError(f"Could not read frame {idx}")
+        cache[idx] = frame
+    cap.release()
+    return [cache[i] for i in frame_indices]
