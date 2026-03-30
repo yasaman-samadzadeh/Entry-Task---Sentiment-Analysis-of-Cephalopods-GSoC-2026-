@@ -19,6 +19,8 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+The notebook uses **pandas** for summary tables and `IPython.display` for formatted output.
+
 Requires a working OpenCV build that can decode Ogg Theora (the `opencv-python-headless` wheels on macOS/Linux usually do).
 
 ## Run

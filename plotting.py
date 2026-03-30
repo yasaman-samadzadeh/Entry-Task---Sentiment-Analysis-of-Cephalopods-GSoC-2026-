@@ -151,3 +151,44 @@ def build_example_frames_figure(
         fontsize=11,
     )
     return fig, times
+
+
+def _minmax01(x: np.ndarray) -> np.ndarray:
+    lo, hi = float(np.min(x)), float(np.max(x))
+    if hi - lo < 1e-15:
+        return np.zeros_like(x)
+    return (x - lo) / (hi - lo)
+
+
+def build_distribution_figure(feat: "FeatureSeries") -> plt.Figure:
+    """Histograms of both feature channels (complementary to time series)."""
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), constrained_layout=True)
+    axes[0].hist(feat.motion_magnitude, bins=48, color="#2c3e50", alpha=0.85, edgecolor="white", linewidth=0.3)
+    axes[0].set_xlabel("Mean |Δ gray| (normalized)")
+    axes[0].set_ylabel("Count (frame pairs)")
+    axes[0].set_title("Distribution of motion magnitude")
+
+    axes[1].hist(feat.motion_area_fraction, bins=48, color="#2980b9", alpha=0.85, edgecolor="white", linewidth=0.3)
+    axes[1].set_xlabel("Fraction of pixels above threshold")
+    axes[1].set_ylabel("Count (frame pairs)")
+    axes[1].set_title("Distribution of spatial extent of motion")
+    return fig
+
+
+def build_residual_figure(feat: "FeatureSeries") -> plt.Figure:
+    """
+    Per-frame-pair residual after independent min–max normalization of each feature.
+    Values near 0: features agree in rank within this clip; large |residual|: relative emphasis differs.
+    """
+    m = _minmax01(feat.motion_magnitude)
+    a = _minmax01(feat.motion_area_fraction)
+    residual = m - a
+    fig, ax = plt.subplots(figsize=(10, 3.2), constrained_layout=True)
+    ax.axhline(0.0, color="#7f8c8d", lw=1.0, linestyle="--")
+    ax.plot(feat.time_sec, residual, color="#8e44ad", lw=0.9, label="min–max(magnitude) − min–max(extent)")
+    ax.fill_between(feat.time_sec, 0, residual, color="#8e44ad", alpha=0.15)
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Residual (dimensionless)")
+    ax.set_title("Local agreement between features (independent per-feature scaling)")
+    ax.legend(loc="upper right", fontsize=8)
+    return fig
