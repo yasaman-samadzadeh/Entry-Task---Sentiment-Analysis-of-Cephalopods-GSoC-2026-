@@ -89,6 +89,28 @@ These cues are **not specific to any internal state**: they mix animal motion, w
 | `scripts/fetch_sample.py` | Optional re-download of the Commons clip |
 | `data/` | Sample video |
 
+## Validation and TDD signal
+
+Run the small validation suite:
+
+```bash
+pytest -q
+```
+
+Current tests cover:
+- Video metadata sanity (fps/resolution/frame count/duration are valid)
+- Feature integrity (expected lengths and normalized value ranges)
+- Activity mask behavior (marks some but not all samples)
+
+### TDD (in my own words)
+
+Test-Driven Development means writing a failing test first (**red**), implementing the smallest change to make it pass (**green**), then improving code structure without changing behavior (**refactor**).
+
+Short red -> green -> refactor example from this entry task:
+1. **Red:** I wrote a test asserting that feature vectors must have length `frame_count - 1` and values in `[0,1]`.
+2. **Green:** I adjusted extraction logic to ensure each frame pair contributes exactly one sample and kept normalization explicit (`diff.mean() / 255.0`, fraction of thresholded pixels).
+3. **Refactor:** I moved plotting helpers into `plotting.py` and reused them from both CLI and notebook, keeping tests green while improving maintainability.
+
 ## License
 
 Code in this repository: **MIT License** (see `LICENSE`).  
