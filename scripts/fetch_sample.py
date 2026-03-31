@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the default Wikimedia *Octopus vulgaris* sample clip (~30 s, CC-licensed)."""
+"""Download the default Wikimedia *Octopus vulgaris* sample clip."""
 
 from __future__ import annotations
 
