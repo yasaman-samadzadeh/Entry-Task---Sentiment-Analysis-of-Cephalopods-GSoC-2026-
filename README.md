@@ -102,7 +102,7 @@ Current tests cover:
 - Feature integrity (expected lengths and normalized value ranges)
 - Activity mask behavior (marks some but not all samples)
 
-### TDD (in my own words)
+### TDD 
 
 Test-Driven Development means writing a failing test first (**red**), implementing the smallest change to make it pass (**green**), then improving code structure without changing behavior (**refactor**).
 
